@@ -1,0 +1,21 @@
+# dependencies
+node_modules/
+vendor/node_modules/
+
+# runtime data: users, sessions, conversations, QA records, events (must never be committed)
+data/
+outputs/
+
+# local config / logs / secrets
+*.log
+.env
+.env.*
+
+# local-only helpers
+.cursor/
+.agents/
+互动课程/
+.playwright-cli/
+
+# local credential temp files
+.gh-token.tmp

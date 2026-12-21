@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <title>FundiGraph Studio</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="auth-screen" id="auth-screen">
+      <section class="auth-card">
+        <div class="brand-row auth-brand">
+          <div class="brand-mark">F</div>
+          <div>
+            <div class="brand-name">FundiGraph Studio</div>
+            <div class="brand-subtitle">knowledge graph workspace</div>
+          </div>
+        </div>
+        <div class="auth-copy">
+          <h1>登录 FundiGraph</h1>
+          <p>进入知识图谱推理工作台，查看问答记录、节点证据和候选评分。</p>
+        </div>
+        <div class="auth-tabs" role="tablist" aria-label="登录或注册">
+          <button class="auth-tab active" data-auth-mode="login" type="button">登录</button>
+          <button class="auth-tab" data-auth-mode="register" type="button">注册</button>
+        </div>
+        <form class="auth-form active" id="login-form">
+          <label>
+            <span>用户名或邮箱</span>
+            <input id="login-username" name="username" autocomplete="username" required />
+          </label>
+          <label>
+            <span>密码</span>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <button class="primary-button auth-submit" type="submit">登录</button>
+        </form>
+        <form class="auth-form" id="register-form">
+          <label>
+            <span>用户名</span>
+            <input id="register-username" name="username" autocomplete="username" minlength="3" required />
+          </label>
+          <label>
+            <span>显示名称</span>
+            <input id="register-display-name" name="displayName" autocomplete="name" />
+          </label>
+          <label>
+            <span>邮箱</span>
+            <input id="register-email" name="email" type="email" autocomplete="email" />
+          </label>
+          <label>
+            <span>密码</span>
+            <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="6" required />
+          </label>
+          <button class="primary-button auth-submit" type="submit">创建账号并登录</button>
+        </form>
+        <p class="auth-note">其他用户注册：让他们打开这个网页，切换到“注册”，填写用户名和密码即可。</p>
+      </section>
+    </div>
+
+    <div class="app-shell is-hidden" id="app-shell">
+      <aside class="sidebar">
+        <div class="brand-row">
+          <div class="brand-mark">F</div>
+          <div>
+            <div class="brand-name">FundiGraph Studio</div>
+            <div class="brand-subtitle">knowledge graph workspace</div>
+          </div>
+        </div>
+
+        <button class="new-session-button" id="new-session-button" type="button">
+          <span class="button-icon">+</span>
+          <span>新建分析</span>
+          <span class="shortcut">Ctrl K</span>
+        </button>
+
+        <div class="sidebar-section">
+          <div class="sidebar-label">工作区</div>
+          <button class="sidebar-nav active" type="button">
+            <span class="nav-icon">◌</span>
+            <span>全部记录</span>
+            <span class="nav-count" id="record-count">3</span>
+          </button>
+          <button class="sidebar-nav" type="button">
+            <span class="nav-icon">◷</span>
+            <span>待处理</span>
+          </button>
+          <button class="sidebar-nav" type="button">
+            <span class="nav-icon">⌁</span>
+            <span>已保存</span>
+          </button>
+          <button class="sidebar-nav" id="qa-records-button" type="button">
+            <span class="nav-icon">▤</span>
+            <span>我的问答记录</span>
+            <span class="nav-count" id="qa-record-count">—</span>
+          </button>
+        </div>
+
+        <div class="history-header">
+          <span class="sidebar-label">问答记录</span>
+          <button class="icon-button small" id="search-history-button" type="button" aria-label="搜索问答记录">⌕</button>
+        </div>
+        <div class="history-list" id="history-list"></div>
+
+        <div class="sidebar-footer">
+          <div class="dataset-status">
+            <span class="status-dot" id="dataset-status-dot"></span>
+            <span id="dataset-status-text">正在检查 Neo4j 图谱…</span>
+          </div>
+          <div class="profile-row">
+            <div class="avatar" id="user-avatar">FG</div>
+            <div>
+              <div class="profile-name" id="profile-name">FundiGraph 用户</div>
+              <div class="profile-role" id="profile-role">已登录</div>
+            </div>
+            <button class="icon-button small is-hidden" id="admin-link" type="button" aria-label="打开后台监控">▣</button>
+            <button class="icon-button small" id="logout-button" type="button" aria-label="退出登录">↪</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="resize-handle resize-handle-left" data-resize="left" role="separator" aria-label="调整问答记录区宽度" tabindex="0"></div>
+
+      <main class="chat-panel">
+        <header class="topbar">
+          <div class="breadcrumbs">
+            <span>FundiGraph Studio</span>
+            <span class="breadcrumb-divider">/</span>
+            <strong id="breadcrumb-title">视网膜表型推理</strong>
+          </div>
+          <div class="topbar-actions">
+            <span class="connection-pill" id="connection-pill"><span class="status-dot"></span><span id="connection-text">检查连接中</span></span>
+            <button class="soft-button topbar-settings is-hidden" id="settings-button" type="button">⚙ 设置</button>
+            <button class="icon-button" type="button" aria-label="分享当前分析">↗</button>
+            <button class="icon-button" type="button" aria-label="更多操作">⋯</button>
+          </div>
+        </header>
+
+        <div class="chat-content">
+          <div class="case-header">
+            <div>
+              <div class="eyebrow" id="case-eyebrow">CASE 024 · FUNDIGRAPH REASONING</div>
+              <h1 id="case-title">视网膜表型推理</h1>
+              <p id="case-description">从体征提取到候选疾病排序，实时查看每一步依据。</p>
+            </div>
+            <div class="case-actions">
+              <button class="soft-button" id="reset-case-button" type="button">重置分析</button>
+              <button class="primary-button" id="save-case-button" type="button">保存记录</button>
+            </div>
+          </div>
+
+          <section class="conversation" id="conversation" aria-live="polite"></section>
+
+          <div class="composer-wrap">
+            <div class="suggestions">
+              <button class="suggestion-chip" type="button" data-prompt="把当前排名最高的三个候选疾病的共有体征列出来">共有体征</button>
+              <button class="suggestion-chip" type="button" data-prompt="增加一个体征：视网膜血管鞘">+ 增加体征</button>
+              <button class="suggestion-chip" type="button" data-prompt="解释当前权重分数如何计算">解释评分</button>
+            </div>
+            <form class="composer" id="composer-form">
+              <textarea id="composer-input" rows="1" placeholder="输入病例信息，或直接描述要加入的体征…"></textarea>
+              <div class="composer-footer">
+                <div class="composer-tools">
+                  <button class="icon-button" type="button" aria-label="添加附件">＋</button>
+                  <label class="tool-toggle" title="回答前先从 Neo4j 知识图谱检索相关实体与关系，并注入到大模型的上下文中">
+                    <input type="checkbox" id="graph-toggle" checked />
+                    <span>引用 Neo4j 图谱</span>
+                  </label>
+                </div>
+                <div class="composer-submit">
+                  <span class="model-status" id="model-status">模型加载中</span>
+                  <select class="model-select" id="model-select" aria-label="选择模型">
+                    <option value="">模型加载中...</option>
+                  </select>
+                  <button class="send-button" type="submit" aria-label="发送消息">↑</button>
+                </div>
+              </div>
+            </form>
+            <div class="composer-note">FundiGraph 工作台 · 大模型 + Neo4j 知识图谱联合推理</div>
+          </div>
+        </div>
+      </main>
+
+      <div class="resize-handle resize-handle-right" data-resize="right" role="separator" aria-label="调整展示区宽度" tabindex="0"></div>
+
+      <aside class="inspector">
+        <header class="inspector-header">
+          <div>
+            <div class="eyebrow">ANALYSIS VIEW</div>
+            <h2>展示区</h2>
+          </div>
+          <button class="icon-button" id="expand-inspector-button" type="button" aria-label="展开展示区">↗</button>
+        </header>
+
+        <div class="inspector-tabs" role="tablist" aria-label="分析视图">
+          <button class="inspector-tab active" data-tab="graph" role="tab" type="button">图谱</button>
+          <button class="inspector-tab" data-tab="ranking" role="tab" type="button">评分</button>
+          <button class="inspector-tab" data-tab="selection" role="tab" type="button">选取 <span id="selection-tab-count">4</span></button>
+        </div>
+
+        <div class="inspector-content">
+          <section class="tab-panel active" data-panel="graph">
+            <div class="panel-heading">
+              <div>
+                <h3 id="graph-panel-title">候选关系图</h3>
+                <p id="graph-panel-subtitle">拖动节点调整布局，点击节点查看关联证据</p>
+              </div>
+              <div class="panel-heading-actions">
+                <label class="graph-node-limit is-hidden" id="graph-node-limit-wrap" title="设置图谱显示的节点数量">
+                  <span>节点</span>
+                  <input type="number" id="graph-node-limit" min="3" max="60" step="1" value="10" aria-label="图谱显示节点数" />
+                </label>
+                <button class="text-button is-hidden" id="graph-focus-exit" type="button">← 返回全局</button>
+                <button class="text-button is-hidden" id="graph-mode-toggle" type="button">候选评分图</button>
+                <span class="live-label"><span class="status-dot"></span> LIVE</span>
+              </div>
+            </div>
+            <div class="graph-frame">
+              <svg id="knowledge-graph" viewBox="0 0 420 400" role="img" aria-label="疾病与体征知识图谱"></svg>
+              <div class="graph-zoom">
+                <button type="button" id="zoom-in" aria-label="放大图谱">+</button>
+                <button type="button" id="zoom-out" aria-label="缩小图谱">−</button>
+                <button type="button" id="reset-zoom" aria-label="重置图谱">⌂</button>
+              </div>
+            </div>
+            <div class="graph-node-info is-hidden" id="graph-node-info"></div>
+            <div class="graph-legend">
+              <span><i class="legend-dot disease"></i>疾病</span>
+              <span><i class="legend-dot phenotype"></i>体征 / 症状</span>
+              <span><i class="legend-dot staging"></i>分型</span>
+              <span><i class="legend-dot gene"></i>基因</span>
+              <span><i class="legend-dot other"></i>其他</span>
+            </div>
+            <div class="retrieval-panel is-hidden" id="retrieval-panel">
+              <div class="retrieval-head">
+                <strong>本次回答的图谱检索</strong>
+                <span id="retrieval-stats"></span>
+              </div>
+              <div class="retrieval-section">
+                <div class="retrieval-section-label">检索过程</div>
+                <div class="retrieval-steps" id="retrieval-steps"></div>
+              </div>
+              <div class="retrieval-section">
+                <div class="retrieval-section-label">命中实体</div>
+                <div class="retrieval-seeds" id="retrieval-seeds"></div>
+              </div>
+              <div class="retrieval-section">
+                <div class="retrieval-section-label">关联关系</div>
+                <div class="retrieval-links" id="retrieval-links"></div>
+              </div>
+              <details class="retrieval-terms-wrap">
+                <summary>检索关键词</summary>
+                <div class="retrieval-terms" id="retrieval-terms"></div>
+              </details>
+            </div>
+          </section>
+
+          <section class="tab-panel" data-panel="ranking">
+            <div class="panel-heading">
+              <div>
+                <h3>候选疾病评分</h3>
+                <p>基于当前选中体征动态计算</p>
+              </div>
+              <span class="formula-badge">v0.1</span>
+            </div>
+            <div class="formula-box">
+              <span>score = match × 0.60 + specificity × 0.25 + coverage × 0.15</span>
+            </div>
+            <div class="ranking-list" id="ranking-list"></div>
+          </section>
+
+          <section class="tab-panel" data-panel="selection">
+            <div class="panel-heading">
+              <div>
+                <h3>选中的证据</h3>
+                <p>选择或取消体征来更新评分</p>
+              </div>
+              <button class="text-button" id="clear-selection-button" type="button">清空</button>
+            </div>
+            <div class="selection-list" id="selection-list"></div>
+            <div class="selection-footer">
+              <span id="selection-summary">4 个证据正在参与评分</span>
+              <button class="primary-button compact" id="apply-selection-button" type="button">应用到对话</button>
+            </div>
+          </section>
+
+          <div class="inspector-divider"></div>
+          <div class="data-summary">
+            <div class="data-summary-heading">
+              <span>FundiGraph 概览</span>
+              <span class="data-badge" id="data-row-count">加载中</span>
+            </div>
+            <div class="mini-stats">
+              <div><strong id="disease-count">—</strong><span>疾病</span></div>
+              <div><strong id="phenotype-count">—</strong><span>体征</span></div>
+              <div><strong id="relation-count">—</strong><span>关系</span></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 设置弹窗（仅管理员可见） -->
+    <div class="modal-backdrop is-hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <section class="modal-card">
+        <header class="modal-header">
+          <div>
+            <div class="eyebrow">SETTINGS</div>
+            <h2 id="settings-title">连接设置</h2>
+            <p>配置大模型 API 与 Neo4j 知识图谱连接。API Key 与密码只保存在本机服务器，不会回传到浏览器。</p>
+          </div>
+          <button class="icon-button" id="settings-close" type="button" aria-label="关闭设置">×</button>
+        </header>
+        <div class="modal-body">
+          <section class="settings-section">
+            <div class="settings-section-head">
+              <h3>大模型服务</h3>
+              <span class="settings-hint">OpenAI GPT 与 DeepSeek 均为 OpenAI 兼容接口，保存后可在输入框下方切换模型</span>
+            </div>
+
+            <div class="provider-card" data-provider="openai">
+              <div class="provider-card-head">
+                <div>
+                  <strong>OpenAI GPT</strong>
+                  <span>gpt-4o / gpt-4.1 / gpt-5 等</span>
+                </div>
+                <span class="provider-badge" data-role="badge">未配置</span>
+              </div>
+              <div class="settings-grid two">
+                <label>
+                  <span>API Key</span>
+                  <input id="openai-key" type="password" autocomplete="off" placeholder="sk-..." />
+                </label>
+                <label>
+                  <span>默认模型</span>
+                  <input id="openai-model" type="text" placeholder="gpt-4o" />
+                </label>
+              </div>
+              <label class="full">
+                <span>Base URL</span>
+                <input id="openai-base" type="text" placeholder="https://api.openai.com/v1" />
+              </label>
+              <div class="settings-actions">
+                <button class="soft-button" id="openai-test" type="button">测试连接</button>
+                <button class="primary-button" id="openai-save" type="button">保存 GPT 配置</button>
+                <span class="settings-result" id="openai-result"></span>
+              </div>
+            </div>
+
+            <div class="provider-card" data-provider="deepseek">
+              <div class="provider-card-head">
+                <div>
+                  <strong>DeepSeek</strong>
+                  <span>deepseek-chat / deepseek-reasoner</span>
+                </div>
+                <span class="provider-badge" data-role="badge">未配置</span>
+              </div>
+              <div class="settings-grid two">
+                <label>
+                  <span>API Key</span>
+                  <input id="deepseek-key" type="password" autocomplete="off" placeholder="sk-..." />
+                </label>
+                <label>
+                  <span>默认模型</span>
+                  <input id="deepseek-model" type="text" placeholder="deepseek-chat" />
+                </label>
+              </div>
+              <label class="full">
+                <span>Base URL</span>
+                <input id="deepseek-base" type="text" placeholder="https://api.deepseek.com" />
+              </label>
+              <div class="settings-actions">
+                <button class="soft-button" id="deepseek-test" type="button">测试连接</button>
+                <button class="primary-button" id="deepseek-save" type="button">保存 DeepSeek 配置</button>
+                <span class="settings-result" id="deepseek-result"></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section">
+            <div class="settings-section-head">
+              <h3>Neo4j 知识图谱</h3>
+              <span class="settings-hint" id="neo4j-status-hint">正在检查连接…</span>
+            </div>
+            <div class="settings-grid two">
+              <label>
+                <span>连接地址（Bolt）</span>
+                <input id="neo4j-uri" type="text" placeholder="neo4j://localhost:7687" />
+              </label>
+              <label>
+                <span>数据库</span>
+                <input id="neo4j-database" type="text" placeholder="neo4j" />
+              </label>
+              <label>
+                <span>用户名</span>
+                <input id="neo4j-username" type="text" autocomplete="off" placeholder="neo4j" />
+              </label>
+              <label>
+                <span>密码</span>
+                <input id="neo4j-password" type="password" autocomplete="off" placeholder="留空则保持已保存的密码" />
+              </label>
+            </div>
+            <div class="settings-actions">
+              <button class="soft-button" id="neo4j-test" type="button">测试连接</button>
+              <button class="primary-button" id="neo4j-save" type="button">保存并重连</button>
+              <span class="settings-result" id="neo4j-result"></span>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <!-- 我的问答记录弹窗 -->
+    <div class="modal-backdrop is-hidden" id="qa-modal" role="dialog" aria-modal="true" aria-labelledby="qa-title">
+      <section class="modal-card modal-wide">
+        <header class="modal-header">
+          <div>
+            <div class="eyebrow">QA HISTORY</div>
+            <h2 id="qa-title">我的问答记录</h2>
+            <p>每次向大模型提问都会自动记录：提问内容、回答、模型、耗时以及是否引用 Neo4j 图谱。</p>
+          </div>
+          <button class="icon-button" id="qa-close" type="button" aria-label="关闭问答记录">×</button>
+        </header>
+        <div class="modal-body">
+          <div class="qa-list" id="qa-list"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

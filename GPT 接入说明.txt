@@ -1,0 +1,80 @@
+FundiGraph Studio 大模型（GPT / DeepSeek）与 Neo4j 接入说明
+
+一、两种配置方式
+
+方式 A（推荐）：管理员登录网页后，点右上角“设置”
+  - OpenAI GPT：填 API Key、Base URL（默认 https://api.openai.com/v1）、默认模型（默认 gpt-4o），
+    先点“测试连接”，成功后再点“保存 GPT 配置”。
+  - DeepSeek：填 API Key、Base URL（默认 https://api.deepseek.com）、默认模型（默认 deepseek-chat），
+    点“测试连接” → “保存 DeepSeek 配置”。
+  - 设置保存在 %APPDATA%\FundiGraph\config.json，API Key 只保存在服务器本机，页面只显示脱敏预览。
+
+方式 B：继续使用原来的“配置 DeepSeek.bat”
+  - 它写入的 %APPDATA%\FundiGraph\llm-config.json 仍然会被读取（作为 DeepSeek 配置的兼容来源）。
+  - 也可以用环境变量：OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL，
+    DEEPSEEK_API_KEY / DEEPSEEK_BASE_URL / DEEPSEEK_MODEL，NEO4J_URI / NEO4J_USERNAME / NEO4J_PASSWORD / NEO4J_DATABASE。
+    环境变量优先级最高，会覆盖网页里保存的设置。
+
+二、接口说明
+
+1. 模型列表
+GET /api/llm/models
+返回 OpenAI 与 DeepSeek 两个提供方、各自是否已配置 Key、可用模型列表。
+已配置 Key 时会实时向服务商拉取模型列表（失败时回退到内置常用模型列表）。
+
+2. 对话（带知识图谱检索）
+POST /api/llm/chat
+{
+  "provider": "openai",            // openai 或 deepseek；省略时按 model 名称推断
+  "model": "gpt-4o",
+  "sessionId": "session-xxx",      // 前端当前会话 id，用于关联问答记录
+  "selectedEvidence": ["Ectopia lentis", "Vitreous syneresis"],
+  "useGraph": true,                // 是否先检索 Neo4j 知识图谱（默认 true）
+  "messages": [ { "role": "user", "content": "晶状体脱位可见于哪些疾病？" } ]
+}
+
+后端处理流程：
+  (1) 从问题中提取英文术语；若问题包含中文，会先调用当前模型把中文医学术语翻译成英文检索词；
+  (2) 在 Neo4j 中模糊匹配实体作为种子，召回种子周围的有界子图（最多约 60 个节点、110 条关系）；
+  (3) 把子图整理成“实体关系（A -[关系]-> B）”文本注入 system prompt，要求模型优先依据图谱回答并标注引用；
+  (4) 调用 OpenAI 兼容的 POST {baseUrl}/chat/completions；
+  (5) 把问答记录写入 data/qa-records.json，并返回答案、模型、耗时、token 用量、图谱上下文（节点/关系/种子/检索词）。
+
+3. 图谱接口
+GET  /api/graph/status     Neo4j 连接状态、版本、节点/关系数量与标签分布
+GET  /api/graph/schema     标签与关系类型统计
+GET  /api/graph/search?q=  按关键词搜索图谱实体
+POST /api/graph/retrieve   { "terms": ["Ectopia lentis"] } 直接检索子图（不调用大模型）
+GET  /api/fundigraph/graph 用 Neo4j 中的疾病-表型关系生成右侧评分面板所需的数据（Neo4j 不可用时回退到本地 JSON）
+
+4. 设置接口（仅管理员）
+GET  /api/settings                  读取脱敏后的当前配置
+PUT  /api/settings/llm              更新某个提供方的 apiKey / baseUrl / model（留空 apiKey 表示保持原 Key）
+PUT  /api/settings/llm/active       切换默认提供方
+POST /api/settings/llm/test         测试某个提供方的 Key 与 Base URL 是否可用
+PUT  /api/settings/neo4j            更新 Neo4j 连接信息并立即重连
+POST /api/settings/neo4j/test       用传入（或已保存）的参数测试 Neo4j 连接
+
+5. 登录与问答记录
+POST /api/auth/register | /api/auth/login | /api/auth/logout | GET /api/auth/me
+GET/POST /api/conversations         读取 / 保存当前用户的会话
+GET  /api/qa-records                当前用户的问答记录
+GET  /api/admin/summary             后台统计（用户、在线、问答数、GPT/DeepSeek 调用次数、事件）
+GET  /api/admin/qa-records          管理员查看全部用户问答记录（?userId=&limit=）
+DELETE /api/admin/qa-records/:id    管理员删除一条问答记录
+
+三、排查
+
+打开：
+http://localhost:4173/api/health
+如果 neo4j.connected=true，表示后端已连上 Neo4j；如果 llm.providers.openai=true，表示已读到 GPT Key。
+
+- 网页提示“未配置 Key”：管理员在右上角“设置”里填写并保存对应提供方的 API Key。
+- 网页提示“Neo4j 未连接”：先双击“启动 Neo4j.bat”，等待约 20 秒后再在“设置”里点“测试连接”。
+  若仍失败，确认 D:\Software\neo4j-community-5.26.28 正在运行且 7687 端口可访问。
+- GPT 返回 401/403：Key 不正确或无权调用该模型；返回 404：Base URL 或模型名不正确；返回 429：额度不足或请求过频。
+- 如果提示无法连接模型 API，请检查网络、代理或防火墙；可右键“允许 FundiGraph 访问外网.bat”，以管理员身份运行后重启 FundiGraph。
+- 如果回答里没有引用图谱，展开回答下方的“查看本次引用的 Neo4j 图谱证据”，看检索词是否命中了实体；
+  也可以先确认“引用 Neo4j 图谱”开关处于打开状态。
+
+不要把 API Key 写进 index.html、app.js，也不要发送到聊天或发给其他用户。

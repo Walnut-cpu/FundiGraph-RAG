@@ -1,0 +1,16 @@
+{
+  "name": "phenotype-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FundiGraph Studio - 视网膜表型推理工作台（GPT/DeepSeek + Neo4j 知识图谱 + 用户登录与问答记录）",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  },
+  "dependencies": {
+    "neo4j-driver": "^5.28.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

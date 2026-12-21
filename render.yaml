@@ -1,0 +1,55 @@
+# Render Blueprint - FundiGraph Studio
+# 使用方式：把项目推到 GitHub 后，在 Render 选择 New + -> Blueprint，选中该仓库即可。
+# 注意：disk 只支持付费实例（starter 及以上）。如果坚持用 free 计划，请删除 plan 与 disk 两段，
+#       但 free 计划文件系统不持久，服务休眠/重新部署后账号、问答记录和设置都会清空。
+services:
+  - type: web
+    name: fundigraph-studio
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: node server.mjs
+    healthCheckPath: /api/ping
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # 数据与配置放到持久磁盘上，重新部署不丢失
+      - key: FUNDIGRAPH_DATA_DIR
+        value: /var/data
+      - key: FUNDIGRAPH_CONFIG_DIR
+        value: /var/data/config
+      # 管理员账号：由你在 Render 控制台填写（sync: false 表示不进仓库、部署时手动填）
+      - key: FUNDIGRAPH_ADMIN_USERNAME
+        sync: false
+      - key: FUNDIGRAPH_ADMIN_PASSWORD
+        sync: false
+      # 每个用户过去 24 小时最多提问次数（0 或留空 = 不限制），用于保护共享的 API Key
+      - key: FUNDIGRAPH_DAILY_LIMIT
+        value: "30"
+      # 大模型（至少配置一个；也可以留空，部署后在网页“设置”里填）
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_BASE_URL
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: DEEPSEEK_BASE_URL
+        sync: false
+      - key: DEEPSEEK_MODEL
+        sync: false
+      # 云端 Neo4j（例如 AuraDB Free）；不填则对话不引用图谱，评分面板使用仓库内置的 hpo_with_id_rows.json
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_USERNAME
+        sync: false
+      - key: NEO4J_PASSWORD
+        sync: false
+      - key: NEO4J_DATABASE
+        sync: false
+    disk:
+      name: fundigraph-data
+      mountPath: /var/data
+      sizeGB: 1
