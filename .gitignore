@@ -19,3 +19,15 @@ outputs/
 
 # local credential temp files
 .gh-token.tmp
+
+# local-only docs, helper scripts and offline analysis (not needed to run/deploy)
+DEPLOY.md
+*.txt
+*.py
+*.ps1
+*.bat
+*.vbs
+build_hpo_clustered.mjs
+hpo_cluster_analysis.json
+vendor/package.json
+vendor/package-lock.json

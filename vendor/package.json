@@ -1,7 +1,0 @@
-{
-  "name": "fundigraph-vendor",
-  "private": true,
-  "dependencies": {
-    "neo4j-driver": "^5.28.3"
-  }
-}
